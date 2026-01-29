@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>企微名获取专属 API</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&family=Manrope:wght@300;400;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      :root {
+        --sky-100: #eef7fb;
+        --sky-200: #d8effa;
+        --sky-300: #b9e3f2;
+        --sea-600: #2f8aa1;
+        --ink-900: #0f1f2a;
+        --peach-400: #f6b38a;
+        --sun-500: #f2c94c;
+        --card: rgba(255, 255, 255, 0.9);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Manrope", sans-serif;
+        color: var(--ink-900);
+        background: radial-gradient(1200px 520px at 10% 10%, var(--sky-200), transparent 60%),
+          radial-gradient(800px 520px at 90% 20%, var(--sky-300), transparent 60%),
+          linear-gradient(180deg, #f8fbfd 0%, #f2f7fb 50%, #edf5fb 100%);
+        min-height: 100vh;
+      }
+
+      .shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        gap: 40px;
+        padding: 56px clamp(20px, 4vw, 72px) 80px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .blob {
+        position: absolute;
+        border-radius: 999px;
+        filter: blur(0px);
+        opacity: 0.7;
+        z-index: 0;
+      }
+
+      .blob.one {
+        width: 360px;
+        height: 360px;
+        background: radial-gradient(circle at 30% 30%, #fff6ef, transparent 60%),
+          radial-gradient(circle at 70% 70%, #f6b38a, transparent 55%);
+        top: -80px;
+        right: 8%;
+      }
+
+      .blob.two {
+        width: 420px;
+        height: 420px;
+        background: radial-gradient(circle at 20% 30%, #ffffff, transparent 65%),
+          radial-gradient(circle at 70% 60%, #b9e3f2, transparent 55%);
+        bottom: -120px;
+        left: -60px;
+      }
+
+      header {
+        position: relative;
+        z-index: 2;
+      }
+
+      .eyebrow {
+        text-transform: uppercase;
+        letter-spacing: 0.3em;
+        font-size: 12px;
+        color: var(--sea-600);
+        font-weight: 600;
+      }
+
+      h1 {
+        font-family: "Fraunces", serif;
+        font-size: clamp(32px, 4vw, 54px);
+        margin: 16px 0 12px;
+        line-height: 1.1;
+      }
+
+      .hero-note {
+        font-size: 18px;
+        color: rgba(15, 31, 42, 0.7);
+        margin-bottom: 18px;
+      }
+
+      .lead {
+        max-width: 520px;
+        font-size: 16px;
+        line-height: 1.6;
+        color: rgba(15, 31, 42, 0.75);
+      }
+
+      .panel {
+        background: var(--card);
+        backdrop-filter: blur(16px);
+        border-radius: 28px;
+        padding: 28px;
+        box-shadow: 0 24px 60px rgba(15, 31, 42, 0.12);
+        position: relative;
+        z-index: 2;
+      }
+
+      .panel + .panel {
+        margin-top: 22px;
+      }
+
+      .form {
+        display: grid;
+        gap: 14px;
+      }
+
+      label {
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(15, 31, 42, 0.6);
+      }
+
+      .label-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        border: 0;
+      }
+
+      input {
+        border: 1px solid rgba(15, 31, 42, 0.15);
+        border-radius: 16px;
+        padding: 14px 16px;
+        font-size: 16px;
+        background: #fff;
+        outline: none;
+        transition: border 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      input:focus {
+        border-color: var(--sea-600);
+        box-shadow: 0 0 0 4px rgba(47, 138, 161, 0.15);
+      }
+
+      button {
+        border: none;
+        background: var(--ink-900);
+        color: #fff;
+        padding: 14px 18px;
+        border-radius: 16px;
+        font-size: 15px;
+        cursor: pointer;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 24px rgba(15, 31, 42, 0.18);
+      }
+
+      .status {
+        font-size: 14px;
+        color: rgba(15, 31, 42, 0.7);
+      }
+
+      .status.error {
+        color: #b5473a;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(47, 138, 161, 0.12);
+        color: var(--sea-600);
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .step-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: #d98210;
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        font-weight: 600;
+      }
+
+      .step-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .code-card {
+        background: #0f1f2a;
+        color: #f7f9fb;
+        border-radius: 18px;
+        padding: 18px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .code-title {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        color: rgba(247, 249, 251, 0.7);
+        margin-bottom: 10px;
+      }
+
+      .code-card + .code-card {
+        margin-top: 16px;
+      }
+
+      .guide-image {
+        margin-top: 14px;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .guide-image img {
+        width: 100%;
+        display: block;
+      }
+
+      pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-all;
+        font-size: 13px;
+        line-height: 1.55;
+        font-family: "Menlo", "SFMono-Regular", monospace;
+      }
+
+      .copy {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        background: rgba(255, 255, 255, 0.12);
+        color: #fff;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .aside {
+        display: grid;
+        gap: 22px;
+        position: relative;
+        z-index: 2;
+      }
+
+      .highlight {
+        background: #fff;
+        border-radius: 24px;
+        padding: 22px;
+        border: 1px solid rgba(15, 31, 42, 0.08);
+      }
+
+      .highlight h3 {
+        font-family: "Fraunces", serif;
+        margin: 0 0 10px;
+        font-size: 22px;
+      }
+
+      .steps {
+        display: grid;
+        gap: 10px;
+        font-size: 14px;
+        color: rgba(15, 31, 42, 0.7);
+      }
+
+      @media (max-width: 980px) {
+        .shell {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="blob one"></div>
+      <div class="blob two"></div>
+
+      <section>
+        <header>
+          <div class="eyebrow">WeCom Access</div>
+          <h1>动动小手，Codex免费用</h1>
+          <p class="hero-note">只需两步：输入企微名 → 复制命令并粘贴到终端。</p>
+        </header>
+
+        <div class="panel">
+          <div class="step-row">
+            <div class="step-tag">第一步</div>
+            <div class="pill">输入企微名</div>
+          </div>
+          <form class="form" id="lookup-form">
+            <label for="wecom" class="label-hidden">企微名</label>
+            <input id="wecom" name="wecom" placeholder="例如 jeanpeng" required />
+            <button type="submit">获取我的专属 API</button>
+            <div id="status" class="status"></div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="step-row">
+            <div class="step-tag">第二步</div>
+            <div class="pill">复制命令并粘贴终端</div>
+          </div>
+          <div class="code-card">
+            <div class="code-title">第 1 步：清理旧配置</div>
+            <button class="copy" data-copy="clean">复制</button>
+            <pre id="clean">npm uninstall -g codex-cli openai chatgpt-cli gaccode && sudo rm -rf /opt/homebrew/bin/codex /opt/homebrew/bin/openai /opt/homebrew/bin/chatgpt
+npm cache clean --force && sudo rm -rf ~/.codex
+sed -i '' '/CODEX_API_KEY/d; /OPENAI_API_BASE_URL/d; /OPENAI_API_KEY/d; /alias codex/d' ~/.zshrc
+source ~/.zshrc && exec zsh</pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-title">第 2 步：安装 Codex CLI</div>
+            <button class="copy" data-copy="install">复制</button>
+            <pre id="install">npm i -g @openai/codex</pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-title">第 3 步：生成 Codex 配置</div>
+            <button class="copy" data-copy="config">复制</button>
+            <pre id="config">mkdir -p ~/.codex
+cat &gt; ~/.codex/config.toml &lt;&lt; EOF
+[model_providers.codex]
+name = "codex"
+base_url = "https://api.iksvip.cc/v1"
+wire_api = "responses"
+env_key = "codexApiKey"
+
+[auth]
+codexApiKey = ""
+
+[projects."/Users/$(whoami)"]
+trust_level = "trusted"
+EOF</pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-title">第 4 步：写入环境变量</div>
+            <button class="copy" data-copy="env">复制</button>
+            <pre id="env">echo 'export codexApiKey="【你的codex分组密钥】"' &gt;&gt; ~/.zshrc
+echo 'export OPENAI_API_KEY="$codexApiKey"' &gt;&gt; ~/.zshrc
+echo 'export OPENAI_BASE_URL="https://api.iksvip.cc/v1"' &gt;&gt; ~/.zshrc
+source ~/.zshrc && exec zsh</pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-title">第 5 步：验证</div>
+            <button class="copy" data-copy="verify">复制</button>
+            <pre id="verify">echo $codexApiKey
+echo $OPENAI_API_KEY
+echo $OPENAI_BASE_URL
+OPENAI_API_KEY="$codexApiKey" OPENAI_BASE_URL="https://api.iksvip.cc/v1" codex "测试响应"</pre>
+            <div class="guide-image">
+              <img
+                src="微信图片_20260129182552_567_170.png"
+                alt="选择第三种方式：Provide your own API key"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="aside"></aside>
+    </div>
+
+    <script>
+      const SUPABASE_URL = "https://wvsoestbbmswssstcwrs.supabase.co";
+      const SUPABASE_KEY =
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind2c29lc3RiYm1zd3Nzc3Rjd3JzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk1OTExOTMsImV4cCI6MjA4NTE2NzE5M30.10ZpVDOmbSAthlizcgW7J6ivpMildKpPxt0CCvG2z-I";
+
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+      const form = document.getElementById("lookup-form");
+      const statusEl = document.getElementById("status");
+      const metaEl = document.getElementById("meta");
+      const envBlock = document.getElementById("env");
+
+      const TEMPLATE_ENV = `echo 'export codexApiKey="{{API}}"' >> ~/.zshrc
+echo 'export OPENAI_API_KEY="$codexApiKey"' >> ~/.zshrc
+echo 'export OPENAI_BASE_URL="https://api.iksvip.cc/v1"' >> ~/.zshrc
+source ~/.zshrc && exec zsh`;
+
+      function setStatus(message, isError = false) {
+        statusEl.textContent = message;
+        statusEl.classList.toggle("error", isError);
+      }
+
+      function setMeta(message) {
+        if (!metaEl) return;
+        metaEl.innerHTML = `<div>${message}</div>`;
+      }
+
+      function updateCommandBlocks(apiKey) {
+        envBlock.textContent = TEMPLATE_ENV.replaceAll("{{API}}", apiKey);
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const name = new FormData(form).get("wecom").trim();
+        if (!name) {
+          setStatus("请输入企微名", true);
+          return;
+        }
+
+        setStatus("查询中…");
+        setMeta(`正在查询：${name}`);
+
+        const { data, error } = await sb
+          .from("1")
+          .select("api")
+          .eq("name", name)
+          .limit(1)
+          .single();
+
+        if (error || !data) {
+          setStatus("输入错误", true);
+          setMeta("未匹配到对应的企微名");
+          return;
+        }
+
+        updateCommandBlocks(data.api);
+        setStatus("已生成专属命令，可直接复制。", false);
+        setMeta(`匹配成功：${name}`);
+      });
+
+      document.querySelectorAll(".copy").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-copy");
+          const content = document.getElementById(id)?.textContent || "";
+          navigator.clipboard.writeText(content);
+          btn.textContent = "已复制";
+          setTimeout(() => (btn.textContent = "复制"), 1200);
+        });
+      });
+    </script>
+  </body>
+</html>
